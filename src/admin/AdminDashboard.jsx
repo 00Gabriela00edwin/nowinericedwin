@@ -22,6 +22,7 @@ import {
   saveFinancialProductData,
   saveMonthlyClosing,
   saveProductActive,
+  saveProductName,
   saveProductPrice,
   subscribeAdminInventory,
   subscribeExpenses,
@@ -405,6 +406,7 @@ const AdminDashboard = () => {
           inventory={inventory}
           movements={movements}
           onValidationError={showValidationError}
+          onSaveName={(productId, name) => runAction(() => saveProductName(productId, name), 'Nombre actualizado.')}
           onSavePrice={(productId, price) => runAction(() => saveProductPrice(productId, price), 'Precio actualizado.')}
           onSaveActive={(productId, active) => runAction(() => saveProductActive(productId, active), 'Disponibilidad actualizada.')}
           onAdjustStock={(values) => runAction(() => adjustProductStock(values), 'Movimiento de stock registrado.')}
@@ -619,12 +621,13 @@ const SummaryTab = ({
   );
 };
 
-const InventoryTab = ({ inventory, movements, onSavePrice, onSaveActive, onAdjustStock, onSaveFinancialData, onValidationError }) => {
+const InventoryTab = ({ inventory, movements, onSaveName, onSavePrice, onSaveActive, onAdjustStock, onSaveFinancialData, onValidationError }) => {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Todas');
   const [stockFilter, setStockFilter] = useState('all');
   const [lowStockLimit, setLowStockLimit] = useState('5');
   const [priceDrafts, setPriceDrafts] = useState({});
+  const [nameDrafts, setNameDrafts] = useState({});
   const [financeProduct, setFinanceProduct] = useState(null);
   const [adjustProduct, setAdjustProduct] = useState('');
   const [adjustType, setAdjustType] = useState('reposicion');
@@ -647,6 +650,20 @@ const InventoryTab = ({ inventory, movements, onSavePrice, onSaveActive, onAdjus
   });
   const categories = [...new Set(inventory.map(productCategory).filter(Boolean))];
 
+  const handleNameSave = async (product) => {
+    const name = String(nameDrafts[product.id] ?? '').trim();
+    if (!name) {
+      onValidationError('Ingresá un nombre válido.');
+      return;
+    }
+    if (!await onSaveName(product.id, name)) return;
+    setNameDrafts((drafts) => {
+      const next = { ...drafts };
+      delete next[product.id];
+      return next;
+    });
+  };
+
   const handlePriceSave = async (product) => {
     const price = Number(priceDrafts[product.id] ?? product.precio ?? product.price);
     if (!Number.isFinite(price) || price < 0) {
@@ -666,7 +683,7 @@ const InventoryTab = ({ inventory, movements, onSavePrice, onSaveActive, onAdjus
       <div className="admin-section-heading">
         <div>
           <h2>Inventario y precios</h2>
-          <p>El precio y el estado activo se sincronizan con la vidriera.</p>
+          <p>El nombre, el precio y el estado activo se sincronizan con la vidriera.</p>
         </div>
         {lowStockCount > 0 && <span className="admin-low-stock-summary">{lowStockCount} producto{lowStockCount === 1 ? '' : 's'} con stock bajo</span>}
       </div>
@@ -710,7 +727,14 @@ const InventoryTab = ({ inventory, movements, onSavePrice, onSaveActive, onAdjus
                       : String(stock);
               return (
                 <tr key={product.id}>
-                  <td>{productName(product)}</td>
+                  <td>
+                    <div className="admin-price-editor admin-name-editor">
+                      <input type="text" maxLength={80} aria-label={`Nombre de ${productName(product)}`} value={nameDrafts[product.id] ?? productName(product)} onChange={(event) => setNameDrafts((drafts) => ({ ...drafts, [product.id]: event.target.value }))} />
+                      {nameDrafts[product.id] !== undefined && nameDrafts[product.id].trim() !== productName(product) && (
+                        <button type="button" onClick={() => handleNameSave(product)}>Guardar</button>
+                      )}
+                    </div>
+                  </td>
                   <td>{productCategory(product)}</td>
                   <td>
                     <div className="admin-price-editor">

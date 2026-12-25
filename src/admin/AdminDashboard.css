@@ -714,6 +714,10 @@
   color: white;
 }
 
+.admin-name-editor input {
+  width: 210px;
+}
+
 .admin-price-editor button {
   border: 0;
   background: transparent;

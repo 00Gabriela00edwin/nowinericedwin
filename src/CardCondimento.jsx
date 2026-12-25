@@ -1,9 +1,24 @@
-import React from 'react';
-import { Plus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom'; // <-- NUEVO: Importamos Link
 import ProductImage from './ProductImage';
+import { hasPhotoBackground } from './imageOptimization';
 
-const CardCondimento = ({ producto, alAgregar, alAbrir, buttonText = 'Agregar', buttonHref }) => {
+const CardCondimento = ({ producto, alAgregar, alAbrir, badge }) => {
+  const [agregado, setAgregado] = useState(0);
+  useEffect(() => {
+    if (!agregado) return undefined;
+    const timeoutId = window.setTimeout(() => setAgregado(0), 1400);
+    return () => window.clearTimeout(timeoutId);
+  }, [agregado]);
+
+  const agregar = () => {
+    alAgregar(producto);
+    setAgregado((actual) => actual + 1);
+  };
+
+  const tienePrecio = Number.isFinite(producto.price);
+  const consultaHref = `https://wa.me/5493764141598?text=${encodeURIComponent(`Hola NOWIN! Quiero consultar por ${producto.title} y su disponibilidad.`)}`;
   const esMayorista =
     producto.category?.toLowerCase().includes('mayorista') ||
     /1\s?(kg|kilo)/i.test(producto.title);
@@ -16,13 +31,14 @@ const CardCondimento = ({ producto, alAgregar, alAbrir, buttonText = 'Agregar', 
 
   return (
     <div
-      className="card-condimento"
+      className={`card-condimento${hasPhotoBackground(producto) ? ' card-condimento--foto' : ''}`}
       onClick={(event) => {
         if (!event.target.closest('a, button')) alAbrir(producto.id);
       }}
     >
      <div className="card-header">
         {esMayorista && <span className="wholesale-badge">FORMATO 1 KG</span>}
+        {badge && <span className="featured-badge">{badge}</span>}
         {/* Le damos flex y 100% al Link para que ocupe el header correctamente */}
         <Link 
           to={`/producto/${producto.id}`} 
@@ -49,15 +65,22 @@ const CardCondimento = ({ producto, alAgregar, alAbrir, buttonText = 'Agregar', 
           </Link>
         </div>
         <div>
-          <div className="card-price">${producto.price.toLocaleString('es-AR')}</div>
-          {buttonHref ? (
-            <a className="btn-agregar" href={buttonHref} target="_blank" rel="noopener noreferrer" aria-label={`Consultar por ${producto.title} por WhatsApp`}>
-              {buttonText}
-            </a>
+          {tienePrecio ? (
+            <>
+              <div className="card-price">${producto.price.toLocaleString('es-AR')}</div>
+              <button className={`btn-agregar${agregado ? ' btn-agregar--listo' : ''}`} onClick={agregar} aria-label={`Agregar ${producto.title} al carrito`}>
+                {agregado
+                  ? <><Check size={18} aria-hidden="true" /> Agregado</>
+                  : <><Plus size={18} aria-hidden="true" /> Agregar</>}
+              </button>
+            </>
           ) : (
-            <button className="btn-agregar" onClick={() => alAgregar(producto)} aria-label={`Agregar ${producto.title} al carrito`}>
-              <Plus size={18} aria-hidden="true" /> {buttonText}
-            </button>
+            <>
+              <div className="card-price card-price--consulta">Precio a consultar</div>
+              <a className="btn-agregar" href={consultaHref} target="_blank" rel="noopener noreferrer" aria-label={`Consultar por ${producto.title} por WhatsApp`}>
+                Consultar
+              </a>
+            </>
           )}
         </div>
       </div>

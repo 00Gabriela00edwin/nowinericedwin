@@ -55,56 +55,55 @@ const Navbar = ({ cartCount, products = [], searchTerm, setSearchTerm, onCartCli
               <Menu size={24} aria-hidden="true" />
             </button>
 
-            <Link to="/" className="logo-container">
-              <img
-                src="/img/logo2.png"
-                alt="Nowin"
-                className="nav-logo-img"
-                loading="lazy"
-                decoding="async"
+            <div className="search-bar-container" role="search">
+              <Search className="search-icon-inside" size={18} aria-hidden="true" />
+              <input 
+                type="search"
+                placeholder="Buscar especias y sales"
+                className="search-input"
+                aria-label="Buscar productos"
+                aria-autocomplete="list"
+                aria-expanded={searchFocused && suggestions.length > 0}
+                aria-controls="product-search-suggestions"
+                value={searchTerm}
+                onFocus={() => setSearchFocused(true)}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) setSearchFocused(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchFocused(false);
+                }}
               />
-            </Link>
+              {searchFocused && suggestions.length > 0 && (
+                <div className="search-suggestions" id="product-search-suggestions" role="group" aria-label="Sugerencias de productos">
+                  {suggestions.map((product) => (
+                    <Link
+                      className="search-suggestion"
+                      key={product.id}
+                      to={`/producto/${product.id}`}
+                      onClick={() => {
+                        setSearchTerm('');
+                        setSearchFocused(false);
+                      }}
+                    >
+                      <span>{product.title}</span>
+                      <small>{product.category} · ${Number(product.price || 0).toLocaleString('es-AR')}</small>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="search-bar-container" role="search">
-            <Search className="search-icon-inside" size={18} aria-hidden="true" />
-            <input 
-              type="search"
-              placeholder="Buscar especias y sales"
-              className="search-input"
-              aria-label="Buscar productos"
-              aria-autocomplete="list"
-              aria-expanded={searchFocused && suggestions.length > 0}
-              aria-controls="product-search-suggestions"
-              value={searchTerm}
-              onFocus={() => setSearchFocused(true)}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onBlur={(e) => {
-                if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) setSearchFocused(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setSearchFocused(false);
-              }}
+          <Link to="/" className="logo-container">
+            <img
+              src="/img/logo-nowin.svg"
+              alt="Nowin"
+              className="nav-logo-img"
+              decoding="async"
             />
-            {searchFocused && suggestions.length > 0 && (
-              <div className="search-suggestions" id="product-search-suggestions" role="group" aria-label="Sugerencias de productos">
-                {suggestions.map((product) => (
-                  <Link
-                    className="search-suggestion"
-                    key={product.id}
-                    to={`/producto/${product.id}`}
-                    onClick={() => {
-                      setSearchTerm('');
-                      setSearchFocused(false);
-                    }}
-                  >
-                    <span>{product.title}</span>
-                    <small>{product.category} · ${Number(product.price || 0).toLocaleString('es-AR')}</small>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+          </Link>
 
           <button
             type="button"
@@ -113,7 +112,7 @@ const Navbar = ({ cartCount, products = [], searchTerm, setSearchTerm, onCartCli
             onClick={onCartClick}
           >
             <ShoppingBag size={24} aria-hidden="true" />
-            {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+            {cartCount > 0 && <span className="cart-badge" key={cartCount}>{cartCount}</span>}
           </button>
 
         </div>

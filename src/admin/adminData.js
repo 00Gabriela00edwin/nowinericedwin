@@ -409,6 +409,11 @@ export const saveProductPrice = (productId, price) => updateDoc(doc(db, 'product
   updatedAt: serverTimestamp(),
 });
 
+export const saveProductName = (productId, name) => updateDoc(doc(db, 'productos', productId), {
+  nombre: name,
+  updatedAt: serverTimestamp(),
+});
+
 export const saveProductActive = (productId, active) => updateDoc(doc(db, 'productos', productId), {
   activo: active,
   updatedAt: serverTimestamp(),

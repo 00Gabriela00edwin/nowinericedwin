@@ -1,0 +1,148 @@
+.cocina {
+  overflow: hidden;
+  background: var(--cocina-fondo);
+  color: var(--cocina-texto);
+  transition: background-color 0.6s ease, color 0.3s ease;
+}
+
+.cocina-interior {
+  padding: clamp(44px, 6vw, 80px) var(--gutter);
+}
+
+.cocina h2 {
+  margin: 0 0 22px;
+  font-size: clamp(1.9rem, 4.4vw, 3.4rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.cocina-opciones {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(var(--gutter) * -1) clamp(24px, 4vw, 44px);
+  padding: 4px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cocina-opciones button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: background-color 0.25s, color 0.25s;
+}
+
+.cocina-opciones button[aria-pressed='true'],
+.cocina-opciones button:hover {
+  border-color: var(--cocina-texto);
+  background: var(--cocina-texto);
+  color: var(--cocina-fondo);
+}
+
+.cocina button:focus-visible {
+  outline: 3px solid var(--cocina-texto);
+  outline-offset: 3px;
+}
+
+.cocina-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+}
+
+.cocina-palabra {
+  margin: 0;
+  font-size: clamp(3.6rem, 7.4vw, 6.4rem);
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 0.9;
+  animation: cocina-palabra 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cocina-frase {
+  max-width: 28ch;
+  margin: 16px 0 24px;
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+.cocina-combo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: transform 0.2s;
+}
+
+.cocina-combo:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.cocina-combo:disabled {
+  cursor: default;
+}
+
+.cocina-productos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cocina-productos > div {
+  min-width: 0;
+  animation: cocina-producto 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--orden) * 70ms) backwards;
+}
+
+.cocina .card-condimento {
+  border-color: transparent;
+}
+
+@keyframes cocina-palabra {
+  from { opacity: 0; transform: translateX(-40px); }
+}
+
+@keyframes cocina-producto {
+  from { opacity: 0; transform: translateY(40px) rotate(3deg); }
+}
+
+@media (max-width: 1000px) {
+  .cocina-contenido {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .cocina-productos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .cocina-combo {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cocina,
+  .cocina-palabra,
+  .cocina-productos > div {
+    animation: none;
+    transition: none;
+  }
+}

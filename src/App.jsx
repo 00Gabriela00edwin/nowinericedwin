@@ -4,8 +4,10 @@ import { Search, Plus, Minus, Trash2, ShoppingBag, Instagram, Truck, MapPin, Mes
 import Navbar from './Navbar'; 
 import CardCondimento from './CardCondimento'; 
 import { FREE_SHIPPING_THRESHOLD } from './shipping';
+import CocinaHoy from './CocinaHoy';
 import ProductImage from './ProductImage';
 import { normalizeSearchText } from './searchText';
+import { getPublicProductImage, getPublicProductName } from './productNames';
 import WhatsAppFloat from './WhatsAppFloat';
 import useDialogFocus from './useDialogFocus';
 import './App.css';
@@ -30,7 +32,7 @@ const normalizeProductCategory = (category) => {
 
 const normalizePublicProduct = (productDoc) => {
   const data = productDoc.data();
-  const title = String(data.nombre ?? data.title ?? '').trim();
+  const title = getPublicProductName(data.nombre ?? data.title);
   const price = Number(data.precio ?? data.price);
   const category = normalizeProductCategory(data.categoria ?? data.category);
   if (!title || !category || !Number.isFinite(price) || price < 0) return null;
@@ -40,7 +42,7 @@ const normalizePublicProduct = (productDoc) => {
     title,
     price,
     category,
-    img: data.img || data.imagen || '',
+    img: getPublicProductImage(title, data.img || data.imagen),
     description: data.description || data.descripcion || '',
     presentacion: data.presentacion || data.presentation || '',
     images: Array.isArray(data.images) ? data.images : [],
@@ -68,7 +70,7 @@ const loadCart = () => {
       Number.isFinite(item.price) &&
       Number.isInteger(item.quantity) &&
       item.quantity > 0
-    );
+    ).map((item) => ({ ...item, title: getPublicProductName(item.title) }));
   } catch (error) {
     console.error('No se pudo recuperar el carrito guardado.', error);
     return [];
@@ -95,9 +97,66 @@ const productoSalRosa = {
   id: 'sal-marina-rosa',
   title: 'Sal Marina Rosa',
   category: 'Sales',
-  img: '/img/salrosa.png',
-  useWebp: false,
+  img: '/img/salrosa.webp',
   description: 'Descubrí la pureza en cada cristal. Un toque gourmet, natural y crujiente, ideal para realzar los sabores más exclusivos de tu cocina.',
+};
+
+// Orden editorial de la portada. Si un producto no está activo, se completa con el resto del catálogo.
+const DESTACADOS = [
+  ['sal futbolera'],
+  ['sal picante'],
+  ['chimichurri'],
+  ['sal ahumada'],
+  ['oregano'],
+  ['sal con ajo'],
+  ['provenzal'],
+];
+
+const getFeaturedProducts = (productos) => {
+  const minoristas = productos.filter((producto) =>
+    getProductFormat(producto) === 'retail' && (producto.category === 'Sales' || producto.category === 'Esenciales')
+  );
+  const elegidos = DESTACADOS
+    .map((nombres) => minoristas.find((producto) => nombres.includes(normalizeSearchText(producto.title))))
+    .filter(Boolean);
+  const resto = minoristas.filter((producto) => !elegidos.includes(producto));
+  return [...elegidos, ...resto].slice(0, DESTACADOS.length);
+};
+
+const HERO_IMAGENES = ['/img/portada-1.webp', '/img/portada-2.webp', '/img/portada-3.webp'];
+
+const CINTA = ['Sales saborizadas', 'Especias seleccionadas', 'Envíos a todo el país', 'Venta minorista y mayorista', 'Hecho en Misiones'];
+
+const HeroCarousel = () => {
+  const [actual, setActual] = useState(0);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setActual((previo) => (previo + 1) % HERO_IMAGENES.length), 4000);
+    return () => window.clearTimeout(timeoutId);
+  }, [actual]);
+
+  return (
+    <>
+      <div className="hero-carousel" aria-hidden="true">
+        {HERO_IMAGENES.map((img, index) => (
+          <div key={img} className={`hero-slide${index === actual ? ' active' : ''}`} style={{ backgroundImage: `url(${img})` }} />
+        ))}
+        <div className="hero-sombra" />
+      </div>
+      <div className="hero-indicadores">
+        {HERO_IMAGENES.map((img, index) => (
+          <button
+            type="button"
+            key={img}
+            className={index === actual ? 'active' : ''}
+            aria-label={`Ver imagen ${index + 1} de ${HERO_IMAGENES.length}`}
+            aria-current={index === actual ? 'true' : undefined}
+            onClick={() => setActual(index)}
+          />
+        ))}
+      </div>
+    </>
+  );
 };
 
 const CategoryPanels = ({ categorias, onSelect }) => {
@@ -158,11 +217,8 @@ const CategoryPanels = ({ categorias, onSelect }) => {
   );
 };
 
-const Home = ({ productos, agregarAlCarrito, alAbrirProducto, searchTerm, catalogLoading, catalogError }) => {
-  const heroImages = [ "/img/carru4.webp", "/img/carru5.webp"];
-  const [currentImage, setCurrentImage] = useState(0);
-  const heroRef = useRef(null);
-  const collectionsRef = useRef(null);
+const Home = ({ productos, agregarAlCarrito, agregarVarios, alAbrirProducto, searchTerm, catalogLoading, catalogError }) => {
+  const homeRef = useRef(null);
   
   const [categoriaActiva, setCategoriaActiva] = useState(null);
   const [formatoActivo, setFormatoActivo] = useState('all');
@@ -171,9 +227,8 @@ const Home = ({ productos, agregarAlCarrito, alAbrirProducto, searchTerm, catalo
 
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrentImage((prev) => (prev + 1) % heroImages.length), 4000);
-    return () => clearInterval(timer);
-  }, [heroImages.length]);
+    if (hasSearch) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [hasSearch]);
 
   const filteredProducts = productos.filter((prod) => {
     if (hasSearch) {
@@ -203,44 +258,43 @@ const Home = ({ productos, agregarAlCarrito, alAbrirProducto, searchTerm, catalo
     { id: 'Mayoristas', titulo: 'MAYORISTAS', img: '/img/canelaportada1.webp', descripcion: 'Nuestros sabores en formatos para tu negocio.' },
   ];
 
-  const colecciones = [
-    { titulo: 'Sal Marina', texto: 'Cristales naturales para realzar cada sabor.', img: '/img/canelaportada4.webp' },
-    { titulo: 'Sales Saborizadas', texto: 'Mezclas que dan una nueva dimensión a cada plato.', img: '/img/canelaportada5.webp' },
-    { titulo: 'Especias Puras', texto: 'Aromas y colores seleccionados para tu cocina.', img: '/img/especias1.webp' },
-    { titulo: 'Venta Mayorista', texto: 'Nuestros sabores en formatos para tu negocio.', img: '/img/canelaportada1.webp' },
-  ];
-  const salMundial = productos.find((producto) => normalizeSearchText(producto.title) === 'sal mundial');
-  const mostrarVitrina = !catalogLoading && !hasSearch && categoriaActiva === null;
-  const consultaSalRosa = encodeURIComponent('Hola NOWIN! Quiero consultar por la Sal Marina Rosa y su disponibilidad.');
-  const consultaSalMundial = encodeURIComponent(`Hola NOWIN! Quiero consultar por ${salMundial?.title || 'Sal Mundial'} y su disponibilidad.`);
+  const destacados = getFeaturedProducts(productos);
 
   return (
     <>
       <Suspense fallback={null}>
         <EditorialAnimations
-          heroRef={heroRef}
-          collectionsRef={collectionsRef}
+          homeRef={homeRef}
+          productCount={destacados.length}
         />
       </Suspense>
-      <header className="hero" ref={heroRef}>
-        <div className="hero-carousel">
-          {heroImages.map((img, index) => (
-            <div key={index} className={`hero-slide ${index === currentImage ? "active" : ""}`} style={{ backgroundImage: `url(${img})` }}></div>
-          ))}
-          <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-r from-black/85 via-black/50 to-transparent" />
-        </div>
+      <div ref={homeRef}>
+      {/* Durante una búsqueda se oculta la portada para que los resultados queden arriba. */}
+      <div hidden={hasSearch}>
+      <header className="hero">
+        <HeroCarousel />
         <div className="container hero-content">
-          <span className="hero-kicker">ESPECIAS · SALES · CONDIMENTOS</span>
-          <h1>SABOR QUE <br /><span style={{color: '#FFC400'}}>TRANSFORMA</span></h1>
-          <p>Sabores seleccionados con envíos a todo el país. Venta minorista y mayorista.</p>
-          <a className="hero-cta" href="#catalogo">EXPLORAR CATÁLOGO <ArrowDown size={18} aria-hidden="true" /></a>
+          <div className="hero-text">
+            <span className="hero-kicker">ESPECIAS · SALES · CONDIMENTOS</span>
+            <h1>
+              <span className="hero-line"><span>SABOR QUE</span></span>{' '}
+              <span className="hero-line hero-line--accent"><span>TRANSFORMA</span></span>
+            </h1>
+            <p>Sabores seleccionados con envíos a todo el país. Venta minorista y mayorista.</p>
+            <a className="hero-cta" href={destacados.length > 0 ? '#destacados' : '#catalogo'}>VER PRODUCTOS <ArrowDown size={18} aria-hidden="true" /></a>
+          </div>
         </div>
       </header>
 
-      
-      <Suspense fallback={null}>
-        <BannerMarina />
-      </Suspense>
+      <div className="cinta" aria-hidden="true">
+        <div className="cinta-pista">
+          {[0, 1].map((copia) => (
+            <div className="cinta-grupo" key={copia}>
+              {[...CINTA, ...CINTA].map((texto, index) => <span key={index}>{texto}</span>)}
+            </div>
+          ))}
+        </div>
+      </div>
 
       <section className="store-assurance" aria-label="Información de Nowin">
         <div>
@@ -262,25 +316,26 @@ const Home = ({ productos, agregarAlCarrito, alAbrirProducto, searchTerm, catalo
         </a>
       </section>
 
-      <section ref={collectionsRef} className="mx-auto w-full max-w-6xl px-5 py-16" aria-labelledby="collections-title">
-        <p className="mb-3 text-xs font-bold tracking-widest text-amber-400">COLECCIONES</p>
-        <h2 id="collections-title" className="mb-8 text-3xl font-semibold text-amber-50 md:text-5xl">Sabores para descubrir</h2>
-        <div className="relative">
-          {colecciones.map((coleccion) => (
-            <article key={coleccion.titulo} data-collection-card className="relative mb-6 flex min-h-[360px] flex-col justify-end overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 p-6 motion-safe:md:sticky motion-safe:md:top-24 md:min-h-[440px] md:p-12">
-              <img src={coleccion.img} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/15" />
-              <div className="relative max-w-xl">
-                <h3 className="mt-3 text-3xl font-semibold text-amber-50 md:text-5xl">{coleccion.titulo}</h3>
-                <p className="mt-3 text-base text-neutral-200">{coleccion.texto}</p>
-                <a href="#catalogo" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-amber-50 underline underline-offset-4">Explorar catálogo <span aria-hidden="true">→</span></a>
+      {destacados.length > 0 && (
+        <section id="destacados" className="container home-section" aria-labelledby="showcase-title">
+          <p className="mb-3 text-xs font-bold tracking-widest text-amber-400">SELECCIÓN NOWIN</p>
+          <h2 id="showcase-title" data-reveal className="mb-8 text-3xl font-semibold text-amber-50 md:text-5xl">Productos destacados</h2>
+          <div className="product-grid product-grid--featured">
+            {destacados.map((prod) => (
+              <div key={prod.id} data-reveal-card>
+                <CardCondimento producto={prod} alAgregar={agregarAlCarrito} alAbrir={alAbrirProducto} />
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
+            ))}
+            <div data-reveal-card>
+              <CardCondimento producto={productoSalRosa} badge="Nuevo" alAbrir={() => alAbrirProducto(productoSalRosa)} />
+            </div>
+          </div>
+        </section>
+      )}
+      <CocinaHoy productos={productos} alAgregar={agregarAlCarrito} alAgregarVarios={agregarVarios} alAbrir={alAbrirProducto} />
+      </div>
 
-      <section id="catalogo" className="container" style={{ padding: '0px 20px', minHeight: '50vh' }}>
+      <section id="catalogo" className="container home-section" style={{ minHeight: '50vh' }}>
         {catalogLoading && <div className="search-empty-state" role="status">Cargando catálogo actualizado...</div>}
         {catalogError && <p className="catalog-error" role="alert">{catalogError}</p>}
         {!catalogLoading && !catalogError && productos.length === 0 && (
@@ -408,76 +463,18 @@ const Home = ({ productos, agregarAlCarrito, alAbrirProducto, searchTerm, catalo
         )}
         </>}
       </section>
-      {mostrarVitrina && (
-          <section className="mx-auto w-full max-w-4xl px-5 py-16" aria-labelledby="showcase-title">
-            <p className="mb-3 text-xs font-bold tracking-widest text-amber-400">SELECCIÓN NOWIN</p>
-            <h2 id="showcase-title" className="mb-3 text-3xl font-semibold text-amber-50 md:text-5xl">Productos destacados</h2>
-            <p className="mb-8 text-sm text-neutral-300">Dos sales, dos formas de descubrir nuevos sabores.</p>
-            <p className="mb-3 text-xs text-neutral-400 md:hidden">Deslizá para descubrir →</p>
-            <div className="overflow-x-auto snap-x snap-mandatory" tabIndex={0} role="region" aria-label="Productos destacados; desplazá horizontalmente">
-              <div className="flex w-full gap-4 pb-4 md:gap-6">
-                <div className="featured-card w-[82%] shrink-0 snap-start md:w-auto md:min-w-0 md:flex-1">
-                  <article
-                    className="card-condimento featured-promo"
-                    onClick={(event) => {
-                      if (!event.target.closest('a, button')) alAbrirProducto(productoSalRosa);
-                    }}
-                  >
-                    <div className="card-header">
-                      <span className="featured-badge">Nuevo</span>
-                      <button
-                        type="button"
-                        className="featured-product-image-button"
-                        onClick={() => alAbrirProducto(productoSalRosa)}
-                        aria-label="Ver detalle de Sal Marina Rosa"
-                      >
-                        <img src={productoSalRosa.img} alt="" loading="lazy" decoding="async" className="card-img" />
-                      </button>
-                    </div>
-                    <div className="card-body">
-                      <div>
-                        <div className="card-category">Sales</div>
-                        <button
-                          type="button"
-                          className="featured-product-title-button"
-                          onClick={() => alAbrirProducto(productoSalRosa)}
-                          aria-label="Ver detalle de Sal Marina Rosa"
-                        >
-                          <h3 className="card-title">Sal Marina Rosa</h3>
-                        </button>
-                      </div>
-                      <div>
-                        <p className="featured-note">Consultá disponibilidad</p>
-                        <a href={`https://wa.me/5493764141598?text=${consultaSalRosa}`} target="_blank" rel="noopener noreferrer" className="btn-agregar">Consultar</a>
-                      </div>
-                    </div>
-                  </article>
-                </div>
-                <div className="featured-card w-[82%] shrink-0 snap-start md:w-auto md:min-w-0 md:flex-1">
-                  {salMundial ? (
-                    <CardCondimento
-                      producto={salMundial}
-                      alAgregar={agregarAlCarrito}
-                      alAbrir={alAbrirProducto}
-                      buttonText="Consultar"
-                      buttonHref={`https://wa.me/5493764141598?text=${consultaSalMundial}`}
-                    />
-                  ) : (
-                    <div role="status" className="flex h-full min-h-[350px] items-center justify-center rounded-2xl border border-white/10 bg-neutral-900 p-6 text-center text-neutral-300">
-                      Sal Mundial no está disponible en el catálogo en este momento.
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
+      {!hasSearch && (
+        <Suspense fallback={null}>
+          <BannerMarina />
+        </Suspense>
       )}
+      </div>
     </>
   );
 };
 
 const About = () => (
-  <main className="about-hero" style={{ backgroundImage: 'url(/img/carru1.jpg)' }}>
+  <main className="about-hero" style={{ backgroundImage: 'url(/img/portada-1.webp)' }}>
     <div className="about-overlay">
       <div className="container about-content">
         <p className="about-kicker">NOWIN · POSADAS, MISIONES</p>
@@ -535,7 +532,7 @@ const Cart = ({ cart, removeFromCart, addToCart, decreaseQuantity, onStartChecko
                 />
                 <div>
                    <h4 style={{margin: '0 0 5px 0', color:'white'}}>{item.title}</h4>
-                   <p className="cart-item-price">${item.price.toLocaleString()}</p>
+                   <p className="cart-item-price">${item.price.toLocaleString('es-AR')}</p>
                 </div>
               </div>
               <div className="cart-item-controls">
@@ -586,7 +583,7 @@ const Footer = () => (
     <div className="footer-layout">
       <div className="footer-brand">
         <Link to="/" aria-label="NOWIN, inicio">
-          <img src="/img/logo2.png" alt="NOWIN" loading="lazy" decoding="async" />
+          <img src="/img/logo-nowin.svg" alt="NOWIN" loading="lazy" decoding="async" />
         </Link>
         <p>Especias, condimentos y sales saborizadas con identidad.</p>
       </div>
@@ -768,6 +765,14 @@ function App() {
     }));
   };
 
+  const addManyToCart = (items) => {
+    items.forEach((item) => addToCart(item));
+    setToast((current) => ({
+      id: (current?.id ?? 0) + 1,
+      message: `${items.length} productos agregados al carrito`,
+    }));
+  };
+
   const decreaseQuantity = (id) => setCart(prev => prev.map(item => item.id === id ? { ...item, quantity: Math.max(1, item.quantity - 1) } : item));
   const removeFromCart = (id) => setCart(prev => prev.filter(item => item.id !== id));
   const startCheckout = () => {
@@ -779,7 +784,7 @@ function App() {
     const { createPendingWebOrder } = await import('./admin/adminData');
     const order = await createPendingWebOrder({ customer: datosUsuario, cart });
     const itemsMessage = order.items.map((item) =>
-      `▫️ ${item.nombreProducto} x ${item.cantidad}`
+      `▫️ ${getPublicProductName(item.nombreProducto)} x ${item.cantidad}`
     ).join('\n');
     const mensaje = `Hola Nowin! 🙋 Pedido web pendiente de confirmación #${order.id}:\n\n${itemsMessage}\n\n💰 Subtotal: $${order.totalVendido.toLocaleString('es-AR')}\nCliente: ${datosUsuario.nombre}`;
 
@@ -802,10 +807,10 @@ function App() {
         </PublicOnly>
         <Suspense fallback={<div className="container" role="status" style={{ padding: '80px 20px', textAlign: 'center' }}>Cargando...</div>}>
           <Routes>
-            <Route path="/" element={<Home productos={productos} agregarAlCarrito={addToCart} alAbrirProducto={setProductoAbierto} searchTerm={searchTerm} catalogLoading={catalogLoading} catalogError={catalogError} />} />
+            <Route path="/" element={<Home productos={productos} agregarAlCarrito={addToCart} agregarVarios={addManyToCart} alAbrirProducto={setProductoAbierto} searchTerm={searchTerm} catalogLoading={catalogLoading} catalogError={catalogError} />} />
             <Route path="/cart" element={<Cart cart={cart} removeFromCart={removeFromCart} addToCart={addToCart} decreaseQuantity={decreaseQuantity} onStartCheckout={startCheckout} />} />
             <Route path="/about" element={<About />} />
-            <Route path="/producto/:id" element={<ProductoDetalle productos={productos} alAgregar={addToCart} alAbrir={setProductoAbierto} />} />
+            <Route path="/producto/:id" element={<ProductoDetalle productos={catalogLoading ? productos : [...productos, productoSalRosa]} alAgregar={addToCart} alAbrir={setProductoAbierto} />} />
             <Route path="/admin" element={<AdminDashboard />} />
           </Routes>
         </Suspense>

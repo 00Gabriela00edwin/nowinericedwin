@@ -4,52 +4,58 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const EditorialAnimations = ({
-  heroRef,
-  collectionsRef,
-}) => {
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const media = gsap.matchMedia();
-      media.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('.hero-content h1, .hero-content p, .hero-content .hero-cta', {
-          y: 24,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.12,
-          ease: 'power3.out',
-        });
-      });
-      return () => media.revert();
-    }, heroRef);
-    return () => ctx.revert();
-  }, [heroRef]);
+const MOTION_OK = '(prefers-reduced-motion: no-preference)';
 
+const EditorialAnimations = ({ homeRef, productCount }) => {
+  // Entrada de la portada y desplazamiento suave del carrusel.
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      const media = gsap.matchMedia();
-      media.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-        const cards = gsap.utils.toArray('[data-collection-card]');
-        cards.slice(0, -1).forEach((card, index) => {
-          gsap.to(card, {
-            scale: 0.94,
-            opacity: 0.55,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: cards[index + 1],
-              start: 'top 80%',
-              end: 'top 96px',
-              scrub: true,
-              invalidateOnRefresh: true,
-            },
-          });
-        });
-        ScrollTrigger.refresh();
+    const media = gsap.matchMedia(homeRef);
+
+    media.add(MOTION_OK, () => {
+      gsap.timeline({ defaults: { ease: 'power4.out' } })
+        .from('.hero-line > span', { yPercent: 110, duration: 1, stagger: 0.12 })
+        .from('.hero-kicker, .hero-text p, .hero-cta', { y: 20, autoAlpha: 0, duration: 0.7, stagger: 0.09 }, 0.35);
+
+      gsap.to('.hero-carousel', {
+        yPercent: 12,
+        ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
       });
-      return () => media.revert();
-    }, collectionsRef);
-    return () => ctx.revert();
-  }, [collectionsRef]);
+    });
+
+    return () => media.revert();
+  }, [homeRef]);
+
+  // Los productos llegan de forma asíncrona: se prepara su aparición cuando ya están en pantalla.
+  useEffect(() => {
+    if (!productCount) return undefined;
+    const media = gsap.matchMedia(homeRef);
+
+    media.add(MOTION_OK, () => {
+      gsap.from('[data-reveal]', {
+        y: 36,
+        autoAlpha: 0,
+        duration: 0.8,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '[data-reveal]', start: 'top 90%', once: true },
+      });
+      gsap.set('[data-reveal-card]', { y: 48, opacity: 0 });
+      ScrollTrigger.batch('[data-reveal-card]', {
+        start: 'top 92%',
+        once: true,
+        onEnter: (cards) => gsap.to(cards, {
+          y: 0,
+          opacity: 1,
+          duration: 0.75,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        }),
+      });
+    });
+
+    return () => media.revert();
+  }, [homeRef, productCount]);
 
   return null;
 };
