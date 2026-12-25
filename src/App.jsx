@@ -611,7 +611,7 @@ const Footer = () => (
       <p className="footer-copyright">
         Desarrollo web:{" "}
         <a href="https://www.gaby-edwin.com" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-neutral-300">
-          gaby-edwin.com
+          www.gaby-edwin.com
         </a>
       </p>
       <button
