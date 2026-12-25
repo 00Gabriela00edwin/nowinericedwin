@@ -614,20 +614,22 @@ const Footer = () => (
           www.gaby-edwin.com
         </a>
       </p>
-      <button
-        type="button"
-        className="border-0 bg-transparent text-xs text-neutral-500 transition-colors hover:text-neutral-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-        onClick={() => {
-          const adminWindow = window.open(
-            '/admin',
-            'NowinAdminWindow',
-            'width=1366,height=820,resizable=yes,scrollbars=yes'
-          );
-          if (adminWindow) adminWindow.opener = null;
-        }}
-      >
-        Admin
-      </button>
+      <div className="basis-full text-center">
+        <button
+          type="button"
+          className="border-0 bg-transparent text-xs text-neutral-500 transition-colors hover:text-neutral-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+          onClick={() => {
+            const adminWindow = window.open(
+              '/admin',
+              'NowinAdminWindow',
+              'width=1366,height=820,resizable=yes,scrollbars=yes'
+            );
+            if (adminWindow) adminWindow.opener = null;
+          }}
+        >
+          Admin
+        </button>
+      </div>
     </div>
 
    
