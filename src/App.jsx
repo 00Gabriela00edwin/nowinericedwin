@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { Search, Plus, Minus, Trash2, ShoppingBag, Instagram, Truck, MapPin, MessageCircle, ArrowDown, Leaf, Store, X } from 'lucide-react';
 import Navbar from './Navbar'; 
@@ -6,6 +6,7 @@ import CardCondimento from './CardCondimento';
 import { FREE_SHIPPING_THRESHOLD } from './shipping';
 import CocinaHoy from './CocinaHoy';
 import NotFound from './NotFound';
+import PageMeta from './PageMeta';
 import ProductImage from './ProductImage';
 import { normalizeSearchText } from './searchText';
 import { getPublicProductImage, getPublicProductName } from './productNames';
@@ -680,6 +681,7 @@ function App() {
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [productoAbierto, setProductoAbierto] = useState(null);
+  const catalogoPublico = useMemo(() => [...productos, productoSalRosa], [productos]);
 
   useEffect(() => {
     try {
@@ -799,6 +801,7 @@ function App() {
   return (
     <Router>
       <ScrollToTop />
+      <PageMeta productos={catalogoPublico} cargando={catalogLoading} />
       <div className="app-container">
         <PublicOnly>
           <Navbar
@@ -816,7 +819,7 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/producto/:id" element={catalogLoading
               ? <div className="container route-loading" role="status">Cargando producto...</div>
-              : <ProductoDetalle productos={[...productos, productoSalRosa]} alAgregar={addToCart} alAbrir={setProductoAbierto} />} />
+              : <ProductoDetalle productos={catalogoPublico} alAgregar={addToCart} alAbrir={setProductoAbierto} />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
