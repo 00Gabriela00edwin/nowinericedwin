@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /cart
+
+Sitemap: https://nowin-86d07.web.app/sitemap.xml

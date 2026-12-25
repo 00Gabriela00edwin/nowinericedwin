@@ -271,7 +271,7 @@ export const recordManualSale = async ({ date, seller, customer, items, commissi
     const inventory = inventoryById.get(productId);
     if (!inventory.productActive) throw new Error(`${inventory.productName} está inactivo.`);
     return {
-      productoId,
+      productoId: productId,
       nombreProducto: inventory.productName,
       cantidad: Number(item.cantidad),
       precioUnitario: inventory.productPrice,
@@ -536,7 +536,7 @@ export const importProducts = async (products) => {
         : doc(productsCollection);
       const financialRef = doc(db, 'datosFinancierosProductos', productRef.id);
       const {
-        id,
+        id: _id,
         costoProduccion,
         comisionDefault,
         stockInicial,

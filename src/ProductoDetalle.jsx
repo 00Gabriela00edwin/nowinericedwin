@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams, Link } from 'react-router-dom';
 import { Plus, Minus, ArrowLeft, MessageCircle, Star, Truck } from 'lucide-react';
 import CardCondimento from './CardCondimento';
+import NotFound from './NotFound';
 import ProductImage from './ProductImage';
 import { FREE_SHIPPING_THRESHOLD } from './shipping';
 
@@ -27,10 +28,10 @@ const ProductoDetalle = ({ productos, alAgregar, alAbrir, productoId, productoSe
   }, [location.key, location.state, productoDisponible, modal]);
 
   if (!producto) {
+    if (!modal) return <NotFound titulo="Producto no encontrado" texto="Puede que ya no esté disponible. Mirá el resto del catálogo." />;
     return (
-      <div className={modal ? 'product-modal-body detalle-no-encontrado' : 'detalle-no-encontrado'}>
+      <div className="product-modal-body detalle-no-encontrado">
         <h2>Producto no encontrado</h2>
-        {!modal && <Link to="/">Volver al inicio</Link>}
       </div>
     );
   }

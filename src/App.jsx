@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import CardCondimento from './CardCondimento'; 
 import { FREE_SHIPPING_THRESHOLD } from './shipping';
 import CocinaHoy from './CocinaHoy';
+import NotFound from './NotFound';
 import ProductImage from './ProductImage';
 import { normalizeSearchText } from './searchText';
 import { getPublicProductImage, getPublicProductName } from './productNames';
@@ -129,6 +130,13 @@ const CINTA = ['Sales saborizadas', 'Especias seleccionadas', 'Envíos a todo el
 
 const HeroCarousel = () => {
   const [actual, setActual] = useState(0);
+  const [precargar, setPrecargar] = useState(false);
+
+  // La primera foto carga sola; las demás esperan para no demorar la portada.
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setPrecargar(true), 1500);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setActual((previo) => (previo + 1) % HERO_IMAGENES.length), 4000);
@@ -139,7 +147,7 @@ const HeroCarousel = () => {
     <>
       <div className="hero-carousel" aria-hidden="true">
         {HERO_IMAGENES.map((img, index) => (
-          <div key={img} className={`hero-slide${index === actual ? ' active' : ''}`} style={{ backgroundImage: `url(${img})` }} />
+          <div key={img} className={`hero-slide${index === actual ? ' active' : ''}`} style={index === 0 || precargar || index === actual ? { backgroundImage: `url(${img})` } : undefined} />
         ))}
         <div className="hero-sombra" />
       </div>
@@ -560,26 +568,6 @@ const Cart = ({ cart, removeFromCart, addToCart, decreaseQuantity, onStartChecko
 const Footer = () => (
   <footer className="footer-moderno">
     
-    <h3 className="footer-titulo">CONTACTO</h3>
-    
-    <div className="social-icons">
-     <a 
-  href="https://www.instagram.com/nowin_especias?igsh=MWFxcTVxdmJ4ZWMyOA==" 
-  target="_blank" 
-  rel="noopener noreferrer" 
-  className="social-link"
->
-  <Instagram size={28} />
-</a>
-     
-      <a href="https://wa.me/5493764141598" target="_blank" rel="noopener noreferrer" className="social-link whatsapp">
-        {/* Tu SVG original intacto */}
-        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="#25D366">
-          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471.148-.67.396-.197.247-.742.967-.919 1.165-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
-        </svg>
-      </a>
-    </div>
-
     <div className="footer-layout">
       <div className="footer-brand">
         <Link to="/" aria-label="NOWIN, inicio">
@@ -781,20 +769,36 @@ function App() {
   };
 
   const procesarCompra = async (datosUsuario) => {
-    const { createPendingWebOrder } = await import('./admin/adminData');
-    const order = await createPendingWebOrder({ customer: datosUsuario, cart });
+    // La pestaña se abre antes de cualquier espera: si no, el navegador la bloquea como emergente.
+    const whatsappTab = window.open('', '_blank');
+    let order;
+    try {
+      const { createPendingWebOrder } = await import('./admin/adminData');
+      order = await createPendingWebOrder({ customer: datosUsuario, cart });
+    } catch (error) {
+      whatsappTab?.close();
+      throw error;
+    }
     const itemsMessage = order.items.map((item) =>
       `▫️ ${getPublicProductName(item.nombreProducto)} x ${item.cantidad}`
     ).join('\n');
     const mensaje = `Hola Nowin! 🙋 Pedido web pendiente de confirmación #${order.id}:\n\n${itemsMessage}\n\n💰 Subtotal: $${order.totalVendido.toLocaleString('es-AR')}\nCliente: ${datosUsuario.nombre}`;
 
-    window.open(`https://wa.me/5493764141598?text=${encodeURIComponent(mensaje)}`, '_blank');
+    const whatsappUrl = `https://wa.me/5493764141598?text=${encodeURIComponent(mensaje)}`;
     setCart([]);
     setMostrarCheckout(false);
+    if (whatsappTab && !whatsappTab.closed) {
+      whatsappTab.opener = null;
+      whatsappTab.location.href = whatsappUrl;
+    } else {
+      // Sin pestaña nueva se continúa en esta, una vez guardado el carrito vacío.
+      window.setTimeout(() => window.location.assign(whatsappUrl), 150);
+    }
   };
   
   return (
     <Router>
+      <ScrollToTop />
       <div className="app-container">
         <PublicOnly>
           <Navbar
@@ -810,8 +814,11 @@ function App() {
             <Route path="/" element={<Home productos={productos} agregarAlCarrito={addToCart} agregarVarios={addManyToCart} alAbrirProducto={setProductoAbierto} searchTerm={searchTerm} catalogLoading={catalogLoading} catalogError={catalogError} />} />
             <Route path="/cart" element={<Cart cart={cart} removeFromCart={removeFromCart} addToCart={addToCart} decreaseQuantity={decreaseQuantity} onStartCheckout={startCheckout} />} />
             <Route path="/about" element={<About />} />
-            <Route path="/producto/:id" element={<ProductoDetalle productos={catalogLoading ? productos : [...productos, productoSalRosa]} alAgregar={addToCart} alAbrir={setProductoAbierto} />} />
+            <Route path="/producto/:id" element={catalogLoading
+              ? <div className="container route-loading" role="status">Cargando producto...</div>
+              : <ProductoDetalle productos={[...productos, productoSalRosa]} alAgregar={addToCart} alAbrir={setProductoAbierto} />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
         <PublicOnly>{productoAbierto !== null && (
@@ -841,7 +848,7 @@ function App() {
           </Suspense>
         )}</PublicOnly>
         <PublicOnly>
-          {toast && <div className="cart-toast" role="status" aria-live="polite" key={toast.id}>{toast.message}</div>}
+          {toast && !cartDrawerOpen && !mostrarCheckout && <div className="cart-toast" role="status" aria-live="polite" key={toast.id}>{toast.message}</div>}
           <Suspense fallback={null}>
             <BrandCarouselThin />
             <WhatsAppFloat />
@@ -852,6 +859,14 @@ function App() {
     </Router>
   );
 }
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+};
 
 const PublicOnly = ({ children }) => {
   const { pathname } = useLocation();

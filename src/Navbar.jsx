@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search, ShoppingBag, Menu, X, Home, Info } from 'lucide-react';
 import useDialogFocus from './useDialogFocus';
 import { normalizeSearchText } from './searchText';
@@ -7,6 +7,7 @@ import { normalizeSearchText } from './searchText';
 const Navbar = ({ cartCount, products = [], searchTerm, setSearchTerm, onCartClick }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const navigate = useNavigate();
   const menuRef = useRef(null);
   const menuButtonRef = useRef(null);
   const closeMenu = () => setIsOpen(false);
@@ -73,6 +74,11 @@ const Navbar = ({ cartCount, products = [], searchTerm, setSearchTerm, onCartCli
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setSearchFocused(false);
+                  if (e.key === 'Enter') {
+                    setSearchFocused(false);
+                    e.currentTarget.blur();
+                    navigate('/');
+                  }
                 }}
               />
               {searchFocused && suggestions.length > 0 && (

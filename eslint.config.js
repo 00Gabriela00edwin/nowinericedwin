@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'originales']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -23,6 +23,8 @@ export default defineConfig([
       },
     },
     rules: {
+      // Se usa a propósito para sincronizar formularios y vistas con datos que llegan de afuera.
+      'react-hooks/set-state-in-effect': 'off',
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
