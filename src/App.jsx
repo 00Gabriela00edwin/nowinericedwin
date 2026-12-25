@@ -608,6 +608,12 @@ const Footer = () => (
     <hr className="footer-linea-divisoria" />
     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
       <p className="footer-copyright">© {new Date().getFullYear()} NOWIN. Todos los derechos reservados.</p>
+      <p className="footer-copyright">
+        Desarrollo web:{" "}
+        <a href="https://www.gaby-edwin.com" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-neutral-300">
+          gaby-edwin.com
+        </a>
+      </p>
       <button
         type="button"
         className="border-0 bg-transparent text-xs text-neutral-500 transition-colors hover:text-neutral-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
