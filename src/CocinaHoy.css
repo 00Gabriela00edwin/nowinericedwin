@@ -127,14 +127,118 @@
   }
 }
 
+/* Celular: todas las comidas a la vista y productos en filas compactas */
 @media (max-width: 700px) {
-  .cocina-productos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  .cocina-interior {
+    padding-block: 32px;
+  }
+
+  .cocina h2 {
+    margin-bottom: 16px;
+    font-size: clamp(1.6rem, 7.6vw, 2.2rem);
+  }
+
+  .cocina-opciones {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0 0 22px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .cocina-opciones button {
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  .cocina-contenido {
+    gap: 18px;
+  }
+
+  .cocina-palabra {
+    font-size: clamp(2.6rem, 13vw, 3.4rem);
+    letter-spacing: -0.055em;
+  }
+
+  .cocina-frase {
+    max-width: none;
+    margin: 8px 0 16px;
+    font-size: 1rem;
   }
 
   .cocina-combo {
     width: 100%;
+    min-height: 50px;
+  }
+
+  .cocina-productos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .cocina .card-condimento {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .cocina .card-header {
+    flex: none;
+    width: 76px;
+    height: 76px;
+    margin: 7px 0 7px 7px;
+    padding: 4px;
+  }
+
+  .cocina .card-condimento--foto .card-header {
+    padding: 0;
+  }
+
+  .cocina .card-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    min-width: 0;
+    padding: 8px 12px;
+  }
+
+  .cocina .card-body > div:last-child {
+    display: contents;
+  }
+
+  .cocina .card-category {
+    display: none;
+  }
+
+  .cocina .card-title {
+    min-height: 0;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .cocina .card-price {
+    grid-column: 1;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .cocina .btn-agregar {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    width: 112px;
+    margin: 0;
+  }
+}
+
+/* Celulares angostos: el botón queda solo con el ícono */
+@media (max-width: 359px) {
+  .cocina .btn-agregar {
+    gap: 0;
+    width: 44px;
+    padding: 0;
+    font-size: 0;
   }
 }
 
